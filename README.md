@@ -10,4 +10,4 @@ blobFile:
 Call blobFile on a filePath to create a file in git/objects that will have a fileName based on the hash of the contents of the original file and then populate it with the contents of the original file. Full tester is avialable in GitTester.java
 
 indexFile:
-Takes a file path as a string and will write the file content's hash + space + filename in a new line in the git/index file.
+Takes a file path as a string and will write the file content's hash + space + filename in a new line in the git/index file. If that file already exists in the index file, the hash will be updated to reflect any changes in content.

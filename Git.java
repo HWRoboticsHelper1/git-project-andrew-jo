@@ -1,8 +1,14 @@
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.math.BigInteger;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
+import java.util.List;
 
 class Git {
     public static void main(String[] args) {
@@ -17,6 +23,19 @@ class Git {
         } catch (FileNotFoundException e) {
             e.printStackTrace();
         }
+        try (BufferedWriter bw = new BufferedWriter(new FileWriter(new File("hamlet.txt")))) {
+            bw.write("Alas poor Yorick!\nI knew him Horatio\nA fellow of infinite jest");
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        try {
+            blobFile("hamlet.txt");
+            indexFile("hamlet.txt");
+        } catch (FileNotFoundException e) {
+            e.printStackTrace();
+        }
+        clearObjects();
+        clearIndex();
     }
 
     public static void initializeRepo() {
@@ -164,11 +183,45 @@ class Git {
             throw new FileNotFoundException();
         }
         File indexFile = new File("git/index");
-        try (BufferedWriter bw = new BufferedWriter(new FileWriter(indexFile, true))) {
-            if (indexFile.length() > 0) {
-                bw.write("\n");
+        int existingFileLine = -1;
+        boolean isIndexEmpty = true;
+        try (BufferedReader br = new BufferedReader(new FileReader(indexFile))) {
+            int lineCount = 0;
+            String line = br.readLine();
+            while (line != null) {
+                isIndexEmpty = false;
+                if (line.split(" ")[2].equals(filePath)) {
+                    existingFileLine = lineCount;
+                    break;
+                }
+                lineCount += 1;
+                line = br.readLine();
             }
-            bw.write("blob " + hashedFile + " " + filePath);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        Path indexPath = Paths.get("git/index");
+        String newIndexLine = "blob " + hashedFile + " " + filePath;
+        try (BufferedWriter bw = new BufferedWriter(new FileWriter(indexFile, true))) {
+            if (existingFileLine > -1) {
+                List<String> fileContent = new ArrayList<>(Files.readAllLines(indexPath, StandardCharsets.UTF_8));
+
+                fileContent.set(existingFileLine, newIndexLine);
+                // for (int i = 0; i < fileContent.size(); i++) {
+                // if (fileContent.get(i).equals("old line")) {
+                // fileContent.set(i, "new line");
+                // break;
+                // }
+                // }
+
+                Files.write(indexPath, fileContent, StandardCharsets.UTF_8);
+                // Files.copy(indexPath, indexPath, StandardCopyOption.REPLACE_EXISTING);
+            } else {
+                if (!isIndexEmpty) {
+                    bw.write("\n");
+                }
+                bw.write(newIndexLine);
+            }
         } catch (IOException e) {
             e.printStackTrace();
         }
