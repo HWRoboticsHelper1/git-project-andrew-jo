@@ -147,4 +147,20 @@ class Git {
             e.printStackTrace();
         }
     }
+
+    public static void indexFile(String filePath) throws FileNotFoundException {
+        String hashedFile = hashFile(filePath);
+        if (hashedFile.equals("")) {
+            throw new FileNotFoundException();
+        }
+        File indexFile = new File("git/index");
+        try (BufferedWriter bw = new BufferedWriter(new FileWriter(indexFile, true))) {
+            if (indexFile.length() > 0) {
+                bw.write("\n");
+            }
+            bw.write(hashedFile + " " + filePath);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
 }
