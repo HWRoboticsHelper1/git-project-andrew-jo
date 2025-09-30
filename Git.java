@@ -6,7 +6,17 @@ import java.security.NoSuchAlgorithmException;
 
 class Git {
     public static void main(String[] args) {
+        clearObjects();
+        clearIndex();
         initializeRepo();
+        GitTester.testBlob();
+        try {
+            indexFile("file.txt");
+            indexFile("duck.txt");
+            indexFile("hamlet.txt");
+        } catch (FileNotFoundException e) {
+            e.printStackTrace();
+        }
     }
 
     public static void initializeRepo() {
@@ -158,7 +168,26 @@ class Git {
             if (indexFile.length() > 0) {
                 bw.write("\n");
             }
-            bw.write(hashedFile + " " + filePath);
+            bw.write("blob " + hashedFile + " " + filePath);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    public static void clearObjects() {
+        File objDir = new File("git/objects");
+        File[] objects = objDir.listFiles();
+        for (File eachObj : objects) {
+            if (eachObj.isFile()) {
+                eachObj.delete();
+            }
+        }
+    }
+
+    public static void clearIndex() {
+        File indexFile = new File("git/index");
+        try (FileWriter fw = new FileWriter(indexFile)) {
+            fw.write("");
         } catch (IOException e) {
             e.printStackTrace();
         }
