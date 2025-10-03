@@ -262,7 +262,13 @@ class Git {
                 List<String> fileContent = new ArrayList<>(Files.readAllLines(indexPath, StandardCharsets.UTF_8));
                 fileContent.set(existingFileLine, newIndexLine);
 
-                Files.write(indexPath, fileContent, StandardCharsets.UTF_8);
+                clearIndex();
+                
+                bw.write(fileContent.get(0));
+                for (int i = 1; i < fileContent.size(); i++) {
+                    bw.write("\n");
+                    bw.write(fileContent.get(i));
+                }
             } else {
                 if (!isIndexEmpty) {
                     bw.write("\n");
