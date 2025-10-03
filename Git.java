@@ -3,7 +3,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.math.BigInteger;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -34,8 +33,13 @@ class Git {
         } catch (FileNotFoundException e) {
             e.printStackTrace();
         }
-        clearObjects();
-        clearIndex();
+        try {
+            hashTree("Misfits");
+        } catch (FileNotFoundException e) {
+            e.printStackTrace();
+        }
+        // clearObjects();
+        // clearIndex();
     }
 
     public static void initializeRepo() {
@@ -73,6 +77,53 @@ class Git {
         } else {
             System.out.println("Git Repository Already Exists");
         }
+    }
+
+    public static String hashTree(String dirPath) throws FileNotFoundException {
+        File directory = new File(dirPath);
+        if (!directory.exists() || !directory.isDirectory()) {
+            throw new FileNotFoundException("This is not a directory");
+        }
+        StringBuilder treeContentBuilder = new StringBuilder();
+        try {
+            File[] children = directory.listFiles();
+            for (File eachChild : children) {
+                String childPath = eachChild.getPath();
+                if (eachChild.isFile()) {
+                    String childHash = blobFile(childPath);
+                    treeContentBuilder.append("blob " + childHash + " " + childPath + "\n");
+                } else {
+                    String subTreeHash = hashTree(eachChild.getPath());
+                    treeContentBuilder.append("tree " + subTreeHash + " " + childPath + "\n");
+                }
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+            return "";
+        }
+        String treeContent = treeContentBuilder.toString();
+
+        // Gets rid of final newline but check first if content is empty
+        if (treeContent.length() > 0) {
+            treeContent = treeContent.substring(0, treeContent.length() - 1);
+        }
+
+        String treeHash = hashContent(treeContent);
+        String treeObjPath = "git/objects/" + treeHash;
+        File treeObject = new File(treeObjPath);
+        if (!treeObject.exists()) {
+            try {
+                treeObject.createNewFile();
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+        }
+        try (BufferedWriter bw = new BufferedWriter(new FileWriter(treeObject))) {
+            bw.write(treeContent);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        return treeHash;
     }
 
     public static String hashFile(String filePath) {
@@ -145,7 +196,7 @@ class Git {
         return hexString.toString();
     }
 
-    public static void blobFile(String filePath) throws FileNotFoundException {
+    public static String blobFile(String filePath) throws FileNotFoundException {
         String hashedFile = hashFile(filePath);
         if (hashedFile.equals("")) {
             throw new FileNotFoundException();
@@ -157,6 +208,7 @@ class Git {
                 blobFile.createNewFile();
             } catch (IOException e) {
                 e.printStackTrace();
+                return "";
             }
         }
         try (BufferedReader br = new BufferedReader(new FileReader(new File(filePath)))) {
@@ -171,10 +223,13 @@ class Git {
                 }
             } catch (IOException e) {
                 e.printStackTrace();
+                return "";
             }
         } catch (IOException e) {
             e.printStackTrace();
+            return "";
         }
+        return hashedFile;
     }
 
     public static void indexFile(String filePath) throws FileNotFoundException {
@@ -205,17 +260,9 @@ class Git {
         try (BufferedWriter bw = new BufferedWriter(new FileWriter(indexFile, true))) {
             if (existingFileLine > -1) {
                 List<String> fileContent = new ArrayList<>(Files.readAllLines(indexPath, StandardCharsets.UTF_8));
-
                 fileContent.set(existingFileLine, newIndexLine);
-                // for (int i = 0; i < fileContent.size(); i++) {
-                // if (fileContent.get(i).equals("old line")) {
-                // fileContent.set(i, "new line");
-                // break;
-                // }
-                // }
 
                 Files.write(indexPath, fileContent, StandardCharsets.UTF_8);
-                // Files.copy(indexPath, indexPath, StandardCopyOption.REPLACE_EXISTING);
             } else {
                 if (!isIndexEmpty) {
                     bw.write("\n");
