@@ -33,11 +33,12 @@ class Git {
         } catch (FileNotFoundException e) {
             e.printStackTrace();
         }
-        try {
-            hashTree("Misfits");
-        } catch (FileNotFoundException e) {
-            e.printStackTrace();
-        }
+        // try {
+        // hashTree("Misfits");
+        // } catch (FileNotFoundException e) {
+        // e.printStackTrace();
+        // }
+        makeIndexTree();
         // clearObjects();
         // clearIndex();
     }
@@ -245,7 +246,7 @@ class Git {
             String line = br.readLine();
             while (line != null) {
                 isIndexEmpty = false;
-                if (line.split(" ")[2].equals(filePath)) {
+                if (line.split(" ")[1].equals(filePath)) {
                     existingFileLine = lineCount;
                     break;
                 }
@@ -256,14 +257,14 @@ class Git {
             e.printStackTrace();
         }
         Path indexPath = Paths.get("git/index");
-        String newIndexLine = "blob " + hashedFile + " " + filePath;
+        String newIndexLine = hashedFile + " " + filePath;
         try (BufferedWriter bw = new BufferedWriter(new FileWriter(indexFile, true))) {
             if (existingFileLine > -1) {
                 List<String> fileContent = new ArrayList<>(Files.readAllLines(indexPath, StandardCharsets.UTF_8));
                 fileContent.set(existingFileLine, newIndexLine);
 
                 clearIndex();
-                
+
                 bw.write(fileContent.get(0));
                 for (int i = 1; i < fileContent.size(); i++) {
                     bw.write("\n");
@@ -277,6 +278,58 @@ class Git {
             }
         } catch (IOException e) {
             e.printStackTrace();
+        }
+    }
+
+    public static void makeIndexTree() {
+        File indexFile = new File("git/index");
+        ArrayList<ObjectEntry> workingList = new ArrayList<ObjectEntry>();
+        try (BufferedReader br = new BufferedReader(new FileReader(indexFile))) {
+            String line = br.readLine();
+            while (line != null) {
+                String[] objectData = line.split(" ");
+                workingList.add(new ObjectEntry("blob", objectData[0], objectData[1]));
+                line = br.readLine();
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        sortEntries(workingList);
+        System.out.println(workingList);
+    }
+
+    public static void sortEntries(ArrayList<ObjectEntry> workingList) {
+        if (workingList.size() <= 1) {
+            return;
+        }
+        int splitIndex = workingList.size() / 2;
+        ArrayList<ObjectEntry> leftArray = new ArrayList<ObjectEntry>(workingList.subList(0, splitIndex));
+        ArrayList<ObjectEntry> rightArray = new ArrayList<ObjectEntry>(
+                workingList.subList(splitIndex, workingList.size()));
+        sortEntries(leftArray);
+        sortEntries(rightArray);
+        int leftIndex = 0;
+        int rightIndex = 0;
+        int totalIndex = 0;
+        while (leftIndex < leftArray.size() && rightIndex < rightArray.size()) {
+            if (leftArray.get(leftIndex).objectPath.compareTo(rightArray.get(rightIndex).objectPath) <= 0) {
+                workingList.set(totalIndex, leftArray.get(leftIndex));
+                leftIndex += 1;
+            } else {
+                workingList.set(totalIndex, rightArray.get(rightIndex));
+                rightIndex += 1;
+            }
+            totalIndex += 1;
+        }
+        while (leftIndex < leftArray.size()) {
+            workingList.set(totalIndex, leftArray.get(leftIndex));
+            leftIndex += 1;
+            totalIndex += 1;
+        }
+        while (rightIndex < rightArray.size()) {
+            workingList.set(totalIndex, rightArray.get(rightIndex));
+            rightIndex += 1;
+            totalIndex += 1;
         }
     }
 
