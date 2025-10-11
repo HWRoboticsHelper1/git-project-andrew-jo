@@ -14,3 +14,6 @@ Takes a file path as a string and will write the file content's hash + space + f
 
 hashTree:
 Call hashTree on a directory path to create a file in git/objects that contains a list of all the files and subdirectories in it with their hashes. The file name will be the hash of the resulting file. Returns the hash of the tree object.
+
+makeIndexTree:
+Makes all the blobs and trees necessary to save state of all files listed in index file, then makes one final root file. Lots of helper functions were involved, plus an ObjectEntry class which holds the objectPath, objectHash, whether the object is a file or directory, and its depth in terms of number of directories deep.

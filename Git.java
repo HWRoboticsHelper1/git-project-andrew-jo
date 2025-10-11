@@ -33,14 +33,9 @@ class Git {
         } catch (FileNotFoundException e) {
             e.printStackTrace();
         }
-        // try {
-        // hashTree("Misfits");
-        // } catch (FileNotFoundException e) {
-        // e.printStackTrace();
-        // }
         makeIndexTree();
-        // clearObjects();
-        // clearIndex();
+        clearObjects();
+        clearIndex();
     }
 
     public static void initializeRepo() {
@@ -295,7 +290,89 @@ class Git {
             e.printStackTrace();
         }
         sortEntries(workingList);
-        System.out.println(workingList);
+        String leafMostDirPath;
+        while (!isWorkingListDone(workingList)) {
+            leafMostDirPath = findLeafMostDir(workingList);
+            workingList = hashLeafMostDir(leafMostDirPath, workingList);
+        }
+        workingList = hashLeafMostDir("", workingList);
+    }
+
+    public static ArrayList<ObjectEntry> hashLeafMostDir(String leafMostDirPath, ArrayList<ObjectEntry> workingList) {
+        int firstLeafIndex = 0;
+        for (int i = 0; i < workingList.size(); i++) {
+            ObjectEntry eachObject = workingList.get(i);
+            String objectPath = eachObject.objectPath;
+            if (objectPath.indexOf(leafMostDirPath) == 0) {
+                firstLeafIndex = i;
+                break;
+            }
+        }
+        int lastLeafIndex = firstLeafIndex;
+        for (int i = firstLeafIndex + 1; i < workingList.size(); i++) {
+            ObjectEntry eachObject = workingList.get(i);
+            String objectPath = eachObject.objectPath;
+            if (objectPath.indexOf(leafMostDirPath) != 0) {
+                break;
+            }
+            lastLeafIndex += 1;
+        }
+        StringBuilder childrenBuilder = new StringBuilder();
+        for (int i = firstLeafIndex; i < lastLeafIndex + 1; i++) {
+            ObjectEntry eachObject = workingList.get(i);
+            String objectPath = eachObject.objectPath;
+            File leafFile = new File(objectPath);
+            if (leafFile.isFile()) {
+                File objectFile = new File("git/objects/" + eachObject.hash);
+                if (!objectFile.exists()) {
+                    try {
+                        blobFile(objectPath);
+                    } catch (FileNotFoundException e) {
+                        e.printStackTrace();
+                    }
+                }
+            }
+            childrenBuilder.append(eachObject.toString() + "\n");
+        }
+        String children = childrenBuilder.toString();
+
+        // Remove last newline
+        children = children.substring(0, children.length() - 1);
+        String childrenHash = hashContent(children);
+        File treeObject = new File("git/objects/" + childrenHash);
+        try (BufferedWriter bw = new BufferedWriter(new PrintWriter(treeObject))) {
+            bw.write(children);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        ObjectEntry newTree = new ObjectEntry("tree", childrenHash,
+                leafMostDirPath.length() == 0 ? "(root)" : leafMostDirPath);
+        ArrayList<ObjectEntry> newWorkingList = new ArrayList<ObjectEntry>();
+        newWorkingList.addAll(workingList.subList(0, firstLeafIndex));
+        newWorkingList.add(newTree);
+        newWorkingList.addAll(workingList.subList(lastLeafIndex + 1, workingList.size()));
+        return newWorkingList;
+    }
+
+    public static String findLeafMostDir(ArrayList<ObjectEntry> workingList) {
+        String leafMostDirPath = workingList.get(0).parentPath;
+        for (int i = 1; i < workingList.size(); i++) {
+            String newDirPath = workingList.get(i).parentPath;
+            if (ObjectEntry.getPathDepth(leafMostDirPath) < ObjectEntry.getPathDepth(newDirPath)) {
+                leafMostDirPath = newDirPath;
+            }
+        }
+        return leafMostDirPath;
+    }
+
+    // Returns true if the working list is full of only directories/files of depth 0
+    public static boolean isWorkingListDone(ArrayList<ObjectEntry> workingList) {
+        for (int i = 0; i < workingList.size(); i++) {
+            if (workingList.get(i).objectPath.contains("/")) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public static void sortEntries(ArrayList<ObjectEntry> workingList) {
