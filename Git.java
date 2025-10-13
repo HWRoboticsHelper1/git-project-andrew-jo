@@ -13,16 +13,16 @@ import java.util.List;
 
 class Git {
     public static void main(String[] args) {
-        // initializeRepo();
-        // clearObjects();
-        // clearIndex();
+        initializeRepo();
+        clearObjects();
+        clearIndex();
         try {
-            // indexFile("FileFolder/subfolder/textfile2.txt");
-            // indexFile("FileFolder/subfolder/textfile3.txt");
-            // indexFile("FileFolder/finalfile.txt");
-            // indexFile("FileFolder/textfile1.txt");
-            // makeIndexTree();
-            makeCommit("ziddy", "AJ is amazing at coding ty gng");
+            indexFile("FileFolder/subfolder/textfile2.txt");
+            indexFile("FileFolder/subfolder/textfile3.txt");
+            indexFile("FileFolder/finalfile.txt");
+            indexFile("FileFolder/textfile1.txt");
+            makeIndexTree();
+            // makeCommit("ziddy", "AJ is amazing at coding ty gng");
         } catch (Exception e) {
         }
         // GitTester.testBlob();
@@ -239,6 +239,8 @@ class Git {
         return hashedFile;
     }
 
+
+
     public static void indexFile(String filePath) throws FileNotFoundException {
         String hashedFile = hashFile(filePath);
         if (hashedFile.equals("")) {
@@ -308,7 +310,7 @@ class Git {
             workingList = hashLeafMostDir(leafMostDirPath, workingList);
         }
         workingList = hashLeafMostDir("", workingList);
-        return workingList.get(0).toString().substring(5, 44);
+        return workingList.get(0).toString().substring(5, 45);
     }
 
     public static ArrayList<ObjectEntry> hashLeafMostDir(String leafMostDirPath,
@@ -445,7 +447,16 @@ class Git {
         }
     }
 
-    public static void makeCommit(String author, String message) {
+    public static void clearHEAD() {
+        File indexFile = new File("git/HEAD");
+        try (FileWriter fw = new FileWriter(indexFile)) {
+            fw.write("");
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    public static String makeCommit(String author, String message) {
         StringBuilder commitString = new StringBuilder();
         // tree
         commitString.append("tree: ");
@@ -494,10 +505,11 @@ class Git {
             FileWriter commitWriter = new FileWriter(commitObj);
             commitWriter.write(commitString.toString());
             commitWriter.close();
+            return hash;
         } catch (IOException e) {
             System.out.println("idk man it's joever");
         }
 
-
+        return null;
     }
 }
