@@ -17,3 +17,6 @@ Call hashTree on a directory path to create a file in git/objects that contains 
 
 makeIndexTree:
 Makes all the blobs and trees necessary to save state of all files listed in index file, then makes one final root file. Lots of helper functions were involved, plus an ObjectEntry class which holds the objectPath, objectHash, whether the object is a file or directory, and its depth in terms of number of directories deep.
+
+makeCommit:
+Makes a commit object and file given a message and an author. This commit holds the previous commit in it, and is stored in the HEAD file.
