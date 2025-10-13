@@ -1,41 +1,52 @@
 import java.io.*;
+import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.math.BigInteger;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.text.FieldPosition;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 
 class Git {
     public static void main(String[] args) {
-        clearObjects();
-        clearIndex();
         initializeRepo();
-        GitTester.testBlob();
-        try {
-            indexFile("file.txt");
-            indexFile("duck.txt");
-            indexFile("hamlet.txt");
-        } catch (FileNotFoundException e) {
-            e.printStackTrace();
-        }
-        try (BufferedWriter bw = new BufferedWriter(new FileWriter(new File("hamlet.txt")))) {
-            bw.write("Alas poor Yorick!\nI knew him Horatio\nA fellow of infinite jest");
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-        try {
-            blobFile("hamlet.txt");
-            indexFile("hamlet.txt");
-        } catch (FileNotFoundException e) {
-            e.printStackTrace();
-        }
-        makeIndexTree();
         clearObjects();
         clearIndex();
+        try {
+            indexFile("FileFolder/subfolder/textfile2.txt");
+            indexFile("FileFolder/subfolder/textfile3.txt");
+            indexFile("FileFolder/finalfile.txt");
+            indexFile("FileFolder/textfile1.txt");
+            makeIndexTree();
+            // makeCommit("ziddy", "AJ is amazing at coding ty gng");
+        } catch (Exception e) {
+        }
+        // GitTester.testBlob();
+        // try {
+        // indexFile("file.txt");
+        // indexFile("duck.txt");
+        // indexFile("hamlet.txt");
+        // } catch (FileNotFoundException e) {
+        // e.printStackTrace();
+        // }
+        // try (BufferedWriter bw = new BufferedWriter(new FileWriter(new File("hamlet.txt")))) {
+        // bw.write("Alas poor Yorick!\nI knew him Horatio\nA fellow of infinite jest");
+        // } catch (IOException e) {
+        // e.printStackTrace();
+        // }
+        // try {
+        // blobFile("hamlet.txt");
+        // indexFile("hamlet.txt");
+        // } catch (FileNotFoundException e) {
+        // e.printStackTrace();
+        // }
+        // makeIndexTree();
+        // clearObjects();
+        // clearIndex();
     }
 
     public static void initializeRepo() {
@@ -228,6 +239,8 @@ class Git {
         return hashedFile;
     }
 
+
+
     public static void indexFile(String filePath) throws FileNotFoundException {
         String hashedFile = hashFile(filePath);
         if (hashedFile.equals("")) {
@@ -255,7 +268,8 @@ class Git {
         String newIndexLine = hashedFile + " " + filePath;
         try (BufferedWriter bw = new BufferedWriter(new FileWriter(indexFile, true))) {
             if (existingFileLine > -1) {
-                List<String> fileContent = new ArrayList<>(Files.readAllLines(indexPath, StandardCharsets.UTF_8));
+                List<String> fileContent =
+                        new ArrayList<>(Files.readAllLines(indexPath, StandardCharsets.UTF_8));
                 fileContent.set(existingFileLine, newIndexLine);
 
                 clearIndex();
@@ -276,7 +290,7 @@ class Git {
         }
     }
 
-    public static void makeIndexTree() {
+    public static String makeIndexTree() {
         File indexFile = new File("git/index");
         ArrayList<ObjectEntry> workingList = new ArrayList<ObjectEntry>();
         try (BufferedReader br = new BufferedReader(new FileReader(indexFile))) {
@@ -296,9 +310,11 @@ class Git {
             workingList = hashLeafMostDir(leafMostDirPath, workingList);
         }
         workingList = hashLeafMostDir("", workingList);
+        return workingList.get(0).toString().substring(5, 45);
     }
 
-    public static ArrayList<ObjectEntry> hashLeafMostDir(String leafMostDirPath, ArrayList<ObjectEntry> workingList) {
+    public static ArrayList<ObjectEntry> hashLeafMostDir(String leafMostDirPath,
+            ArrayList<ObjectEntry> workingList) {
         int firstLeafIndex = 0;
         for (int i = 0; i < workingList.size(); i++) {
             ObjectEntry eachObject = workingList.get(i);
@@ -380,16 +396,18 @@ class Git {
             return;
         }
         int splitIndex = workingList.size() / 2;
-        ArrayList<ObjectEntry> leftArray = new ArrayList<ObjectEntry>(workingList.subList(0, splitIndex));
-        ArrayList<ObjectEntry> rightArray = new ArrayList<ObjectEntry>(
-                workingList.subList(splitIndex, workingList.size()));
+        ArrayList<ObjectEntry> leftArray =
+                new ArrayList<ObjectEntry>(workingList.subList(0, splitIndex));
+        ArrayList<ObjectEntry> rightArray =
+                new ArrayList<ObjectEntry>(workingList.subList(splitIndex, workingList.size()));
         sortEntries(leftArray);
         sortEntries(rightArray);
         int leftIndex = 0;
         int rightIndex = 0;
         int totalIndex = 0;
         while (leftIndex < leftArray.size() && rightIndex < rightArray.size()) {
-            if (leftArray.get(leftIndex).objectPath.compareTo(rightArray.get(rightIndex).objectPath) <= 0) {
+            if (leftArray.get(leftIndex).objectPath
+                    .compareTo(rightArray.get(rightIndex).objectPath) <= 0) {
                 workingList.set(totalIndex, leftArray.get(leftIndex));
                 leftIndex += 1;
             } else {
@@ -427,5 +445,71 @@ class Git {
         } catch (IOException e) {
             e.printStackTrace();
         }
+    }
+
+    public static void clearHEAD() {
+        File indexFile = new File("git/HEAD");
+        try (FileWriter fw = new FileWriter(indexFile)) {
+            fw.write("");
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    public static String makeCommit(String author, String message) {
+        StringBuilder commitString = new StringBuilder();
+        // tree
+        commitString.append("tree: ");
+        commitString.append(makeIndexTree());
+        commitString.append("\n");
+
+        // parent
+        try {
+            StringBuilder head = new StringBuilder();
+            FileReader r = new FileReader("git/HEAD");
+            while (r.ready()) {
+                head.append((char) r.read());
+            }
+            r.close();
+            if (!head.isEmpty()) {
+                commitString.append("parent: ");
+                commitString.append(head);
+                commitString.append("\n");
+            }
+        } catch (IOException e) {
+            System.out.println("aight bro just run the initializeRepo() already");
+        }
+
+        // author
+        commitString.append("author: ");
+        commitString.append(author);
+        commitString.append("\n");
+
+        // date
+        Date date = new Date();
+        commitString.append("date: ");
+        commitString.append(date);
+        commitString.append("\n");
+
+        // message
+        commitString.append("message: ");
+        commitString.append(message);
+
+        String hash = hashContent(commitString.toString());
+        File commitObj = new File("git/objects/" + hash);
+        try {
+            commitObj.createNewFile();
+            FileWriter headWriter = new FileWriter("git/HEAD");
+            headWriter.write(hash);
+            headWriter.close();
+            FileWriter commitWriter = new FileWriter(commitObj);
+            commitWriter.write(commitString.toString());
+            commitWriter.close();
+            return hash;
+        } catch (IOException e) {
+            System.out.println("idk man it's joever");
+        }
+
+        return null;
     }
 }
