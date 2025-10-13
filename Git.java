@@ -1,9 +1,9 @@
 import java.io.*;
+import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.math.BigInteger;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
@@ -11,31 +11,39 @@ import java.util.List;
 
 class Git {
     public static void main(String[] args) {
-        clearObjects();
-        clearIndex();
         initializeRepo();
-        GitTester.testBlob();
-        try {
-            indexFile("file.txt");
-            indexFile("duck.txt");
-            indexFile("hamlet.txt");
-        } catch (FileNotFoundException e) {
-            e.printStackTrace();
-        }
-        try (BufferedWriter bw = new BufferedWriter(new FileWriter(new File("hamlet.txt")))) {
-            bw.write("Alas poor Yorick!\nI knew him Horatio\nA fellow of infinite jest");
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-        try {
-            blobFile("hamlet.txt");
-            indexFile("hamlet.txt");
-        } catch (FileNotFoundException e) {
-            e.printStackTrace();
-        }
-        makeIndexTree();
         clearObjects();
         clearIndex();
+        try {
+            indexFile("FileFolder/subfolder/textfile2.txt");
+            indexFile("FileFolder/subfolder/textfile3.txt");
+            indexFile("FileFolder/finalfile.txt");
+            indexFile("FileFolder/textfile1.txt");
+            makeIndexTree();
+        } catch (Exception e) {
+        }
+        // GitTester.testBlob();
+        // try {
+        // indexFile("file.txt");
+        // indexFile("duck.txt");
+        // indexFile("hamlet.txt");
+        // } catch (FileNotFoundException e) {
+        // e.printStackTrace();
+        // }
+        // try (BufferedWriter bw = new BufferedWriter(new FileWriter(new File("hamlet.txt")))) {
+        // bw.write("Alas poor Yorick!\nI knew him Horatio\nA fellow of infinite jest");
+        // } catch (IOException e) {
+        // e.printStackTrace();
+        // }
+        // try {
+        // blobFile("hamlet.txt");
+        // indexFile("hamlet.txt");
+        // } catch (FileNotFoundException e) {
+        // e.printStackTrace();
+        // }
+        // makeIndexTree();
+        // clearObjects();
+        // clearIndex();
     }
 
     public static void initializeRepo() {
@@ -255,7 +263,8 @@ class Git {
         String newIndexLine = hashedFile + " " + filePath;
         try (BufferedWriter bw = new BufferedWriter(new FileWriter(indexFile, true))) {
             if (existingFileLine > -1) {
-                List<String> fileContent = new ArrayList<>(Files.readAllLines(indexPath, StandardCharsets.UTF_8));
+                List<String> fileContent =
+                        new ArrayList<>(Files.readAllLines(indexPath, StandardCharsets.UTF_8));
                 fileContent.set(existingFileLine, newIndexLine);
 
                 clearIndex();
@@ -298,7 +307,8 @@ class Git {
         workingList = hashLeafMostDir("", workingList);
     }
 
-    public static ArrayList<ObjectEntry> hashLeafMostDir(String leafMostDirPath, ArrayList<ObjectEntry> workingList) {
+    public static ArrayList<ObjectEntry> hashLeafMostDir(String leafMostDirPath,
+            ArrayList<ObjectEntry> workingList) {
         int firstLeafIndex = 0;
         for (int i = 0; i < workingList.size(); i++) {
             ObjectEntry eachObject = workingList.get(i);
@@ -380,16 +390,18 @@ class Git {
             return;
         }
         int splitIndex = workingList.size() / 2;
-        ArrayList<ObjectEntry> leftArray = new ArrayList<ObjectEntry>(workingList.subList(0, splitIndex));
-        ArrayList<ObjectEntry> rightArray = new ArrayList<ObjectEntry>(
-                workingList.subList(splitIndex, workingList.size()));
+        ArrayList<ObjectEntry> leftArray =
+                new ArrayList<ObjectEntry>(workingList.subList(0, splitIndex));
+        ArrayList<ObjectEntry> rightArray =
+                new ArrayList<ObjectEntry>(workingList.subList(splitIndex, workingList.size()));
         sortEntries(leftArray);
         sortEntries(rightArray);
         int leftIndex = 0;
         int rightIndex = 0;
         int totalIndex = 0;
         while (leftIndex < leftArray.size() && rightIndex < rightArray.size()) {
-            if (leftArray.get(leftIndex).objectPath.compareTo(rightArray.get(rightIndex).objectPath) <= 0) {
+            if (leftArray.get(leftIndex).objectPath
+                    .compareTo(rightArray.get(rightIndex).objectPath) <= 0) {
                 workingList.set(totalIndex, leftArray.get(leftIndex));
                 leftIndex += 1;
             } else {
